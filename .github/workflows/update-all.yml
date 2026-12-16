@@ -96,7 +96,7 @@ jobs:
           UPDATE_CHECKSUM: ${{ matrix.update_checksum }}
           UPSTREAM_REPO: ${{ matrix.upstream_repo }}
         run: |
-          su builder -c "cd pkg-repo && bash ../updater-repo/scripts/${{ matrix.script }} '${{ matrix.name }}'"
+          su --preserve-environment builder -c "cd pkg-repo && bash ../updater-repo/scripts/${{ matrix.script }} '${{ matrix.name }}'"
           
           su builder -c "
             cd pkg-repo && \

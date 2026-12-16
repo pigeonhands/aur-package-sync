@@ -12,10 +12,34 @@ if [ -z "$UPSTREAM_REPO" ]; then
 	exit 1
 fi
 
-LATEST_TAG=$(curl -s "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" | jq -r .tag_name)
+RELEASES_URL="https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest"
+CURL_ARGS=(
+	--fail
+	--silent
+	--show-error
+	--location
+	--retry 3
+	--retry-all-errors
+	--connect-timeout 10
+	--max-time 30
+	-H "Accept: application/vnd.github+json"
+	-H "X-GitHub-Api-Version: 2022-11-28"
+)
 
-if [[ "$LATEST_TAG" == "null" || -z "$LATEST_TAG" ]]; then
-	echo "Failed to fetch latest tag from $UPSTREAM_REPO."
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+	CURL_ARGS+=( -H "Authorization: Bearer ${GITHUB_TOKEN}" )
+fi
+
+RELEASE_RESPONSE=""
+if ! RELEASE_RESPONSE=$(curl "${CURL_ARGS[@]}" "$RELEASES_URL"); then
+	echo "Failed to fetch latest release from $UPSTREAM_REPO."
+	exit 1
+fi
+
+LATEST_TAG=$(printf '%s' "$RELEASE_RESPONSE" | jq -r '.tag_name // empty')
+
+if [ -z "$LATEST_TAG" ]; then
+	echo "Failed to find a tag in the latest release response from $UPSTREAM_REPO."
 	exit 1
 fi
 
